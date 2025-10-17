@@ -1,0 +1,116 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="grid grid-cols-1 gap-6">
+    <!-- Insights Card -->
+    <div class="bg-white p-6 rounded-lg shadow-md">
+        <h2 class="text-xl font-semibold mb-4 text-gray-800">Performance Insights</h2>
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+            <div class="p-4 bg-blue-50 rounded-lg">
+                <p class="text-sm text-gray-600">Peak CPU Usage</p>
+                <p class="text-lg font-medium" id="peak-cpu">--% at --:--</p>
+            </div>
+            <div class="p-4 bg-green-50 rounded-lg">
+                <p class="text-sm text-gray-600">Peak Memory Usage</p>
+                <p class="text-lg font-medium" id="peak-memory">--% at --:--</p>
+            </div>
+            <div class="p-4 bg-purple-50 rounded-lg">
+                <p class="text-sm text-gray-600">Cost Optimization</p>
+                <p class="text-lg font-medium" id="cost-tip">--</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- CPU Usage Chart -->
+    <div class="bg-white p-6 rounded-lg shadow-md">
+        <h2 class="text-xl font-semibold mb-4 text-gray-800">CPU Usage Over Time</h2>
+        <div id="cpu-chart" class="chart-container"></div>
+    </div>
+
+    <!-- Memory Usage Chart -->
+    <div class="bg-white p-6 rounded-lg shadow-md">
+        <h2 class="text-xl font-semibold mb-4 text-gray-800">Memory Usage Over Time</h2>
+        <div id="memory-chart" class="chart-container"></div>
+    </div>
+
+    <!-- Cost Analysis Chart -->
+    <div class="bg-white p-6 rounded-lg shadow-md">
+        <h2 class="text-xl font-semibold mb-4 text-gray-800">Cost Analysis</h2>
+        <div id="cost-chart" class="chart-container"></div>
+    </div>
+</div>
+
+<script>
+    // Initialize charts
+    let cpuChart = document.getElementById('cpu-chart');
+    let memoryChart = document.getElementById('memory-chart');
+    let costChart = document.getElementById('cost-chart');
+
+    // Function to update all charts
+    function updateCharts(data) {
+        // Update insights
+        document.getElementById('peak-cpu').textContent = 
+            `${data.insights.peak_cpu.value}% at ${data.insights.peak_cpu.time}`;
+        document.getElementById('peak-memory').textContent = 
+            `${data.insights.peak_memory.value}% at ${data.insights.peak_memory.time}`;
+        
+        // Generate cost optimization tip
+        const avgCpu = data.insights.avg_cpu;
+        let costTip = 'Optimal resource usage';
+        if (avgCpu < 30) {
+            costTip = 'Consider downsizing your VM instance';
+        } else if (avgCpu > 80) {
+            costTip = 'High CPU usage, consider scaling up';
+        }
+        document.getElementById('cost-tip').textContent = costTip;
+
+        // CPU Chart
+        Plotly.newPlot(cpuChart, [{
+            x: data.metrics.time,
+            y: data.metrics.cpu,
+            type: 'scatter',
+            mode: 'lines+markers',
+            name: 'CPU %',
+            line: { color: '#3B82F6' },
+            fill: 'tozeroy',
+            fillcolor: 'rgba(59, 130, 246, 0.1)'
+        }], {
+            margin: { t: 0, b: 40, l: 50, r: 30 },
+            xaxis: { title: 'Time' },
+            yaxis: { title: 'CPU Usage (%)', range: [0, 100] },
+            showlegend: false
+        });
+
+        // Memory Chart
+        Plotly.newPlot(memoryChart, [{
+            x: data.metrics.time,
+            y: data.metrics.memory,
+            type: 'scatter',
+            mode: 'lines+markers',
+            name: 'Memory %',
+            line: { color: '#10B981' },
+            fill: 'tozeroy',
+            fillcolor: 'rgba(16, 185, 129, 0.1)'
+        }], {
+            margin: { t: 0, b: 40, l: 50, r: 30 },
+            xaxis: { title: 'Time' },
+            yaxis: { title: 'Memory Usage (%)', range: [0, 100] },
+            showlegend: false
+        });
+
+        // Cost Chart
+        Plotly.newPlot(costChart, [{
+            x: data.metrics.time,
+            y: data.metrics.cost,
+            type: 'bar',
+            name: 'Hourly Cost',
+            marker: { color: '#8B5CF6' }
+        }], {
+            margin: { t: 0, b: 40, l: 50, r: 30 },
+            xaxis: { title: 'Time' },
+            yaxis: { title: 'Cost ($)' },
+            showlegend: false
+        });
+    }
+</script>
+{% endblock %}
